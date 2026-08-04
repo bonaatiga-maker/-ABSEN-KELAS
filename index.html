@@ -1,0 +1,512 @@
+import React, { useState, useEffect } from 'react';
+import { Users, CheckSquare, BarChart3, Plus, Trash2, Calendar, UserCheck, AlertCircle, Filter } from 'lucide-react';
+
+export default function App() {
+  // --- DEFAULT DATA: 24 STUDENTS (13 Male, 11 Female) ---
+  const initialStudents = [
+    { id: '1', name: 'Ahmad Fauzi', nis: '1001', gender: 'L' },
+    { id: '2', name: 'Annisa Rahmawati', nis: '1002', gender: 'P' },
+    { id: '3', name: 'Bagas Prasetyo', nis: '1003', gender: 'L' },
+    { id: '4', name: 'Bunga Lestari', nis: '1004', gender: 'P' },
+    { id: '5', name: 'Candra Wijaya', nis: '1005', gender: 'L' },
+    { id: '6', name: 'Citra Dewi', nis: '1006', gender: 'P' },
+    { id: '7', name: 'Daffa Rizky', nis: '1007', gender: 'L' },
+    { id: '8', name: 'Dina Maria', nis: '1008', gender: 'P' },
+    { id: '9', name: 'Eko Santoso', nis: '1009', gender: 'L' },
+    { id: '10', name: 'Eka Putri', nis: '1010', gender: 'P' },
+    { id: '11', name: 'Fajar Hidayat', nis: '1011', gender: 'L' },
+    { id: '12', name: 'Fitri Handayani', nis: '1012', gender: 'P' },
+    { id: '13', name: 'Gilang Ramadhan', nis: '1013', gender: 'L' },
+    { id: '14', name: 'Gita Gutawa', nis: '1014', gender: 'P' },
+    { id: '15', name: 'Hadi Kurniawan', nis: '1015', gender: 'L' },
+    { id: '16', name: 'Hana Aqilah', nis: '1016', gender: 'P' },
+    { id: '17', name: 'Irfan Hakim', nis: '1017', gender: 'L' },
+    { id: '18', name: 'Indah Permata', nis: '1018', gender: 'P' },
+    { id: '19', name: 'Joko Widodo', nis: '1019', gender: 'L' },
+    { id: '20', name: 'Jasmine Aulia', nis: '1020', gender: 'P' },
+    { id: '21', name: 'Kevin Sanjaya', nis: '1021', gender: 'L' },
+    { id: '22', name: 'Kania Safira', nis: '1022', gender: 'P' },
+    { id: '23', name: 'Lutfi Pratama', nis: '1023', gender: 'L' },
+    { id: '24', name: 'Muhammad Rizky', nis: '1024', gender: 'L' }
+  ];
+
+  // --- STATE MANAGEMENT ---
+  const [activeTab, setActiveTab] = useState('absen');
+  const [students, setStudents] = useState([]);
+  const [attendance, setAttendance] = useState({});
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [genderFilter, setGenderFilter] = useState('ALL'); // 'ALL', 'L', 'P'
+  
+  // Form input state
+  const [newStudentName, setNewStudentName] = useState('');
+  const [newStudentNis, setNewStudentNis] = useState('');
+  const [newStudentGender, setNewStudentGender] = useState('L');
+
+  // --- INITIALIZE DATA FROM LOCAL STORAGE OR DEFAULT ---
+  useEffect(() => {
+    const savedStudents = localStorage.getItem('absen_students_v2');
+    const savedAttendance = localStorage.getItem('absen_records_v2');
+    
+    if (savedStudents) {
+      setStudents(JSON.parse(savedStudents));
+    } else {
+      setStudents(initialStudents);
+    }
+
+    if (savedAttendance) {
+      setAttendance(JSON.parse(savedAttendance));
+    }
+  }, []);
+
+  // --- SAVE TO LOCAL STORAGE ON CHANGE ---
+  useEffect(() => {
+    if (students.length > 0) {
+      localStorage.setItem('absen_students_v2', JSON.stringify(students));
+    }
+  }, [students]);
+
+  useEffect(() => {
+    localStorage.setItem('absen_records_v2', JSON.stringify(attendance));
+  }, [attendance]);
+
+  // --- HANDLERS ---
+  const handleAddStudent = (e) => {
+    e.preventDefault();
+    if (!newStudentName.trim() || !newStudentNis.trim()) return;
+    
+    const newStudent = {
+      id: Date.now().toString(),
+      name: newStudentName,
+      nis: newStudentNis,
+      gender: newStudentGender
+    };
+    
+    setStudents([...students, newStudent]);
+    setNewStudentName('');
+    setNewStudentNis('');
+    setNewStudentGender('L');
+  };
+
+  const handleDeleteStudent = (id) => {
+    setStudents(students.filter(s => s.id !== id));
+  };
+
+  const handleResetToDefault = () => {
+    if (window.confirm('Kembalikan data ke 24 siswa default? Data absensi saat ini akan dipertahankan.')) {
+      setStudents(initialStudents);
+    }
+  };
+
+  const handleMarkAttendance = (studentId, status) => {
+    setAttendance(prev => ({
+      ...prev,
+      [selectedDate]: {
+        ...(prev[selectedDate] || {}),
+        [studentId]: status
+      }
+    }));
+  };
+
+  // --- FILTERED STUDENTS ---
+  const filteredStudents = students.filter(student => {
+    if (genderFilter === 'L') return student.gender === 'L';
+    if (genderFilter === 'P') return student.gender === 'P';
+    return true;
+  });
+
+  // --- STATUS CONFIGURATION ---
+  const statusConfig = [
+    { id: 'H', label: 'Hadir', bgActive: 'bg-green-500 text-white', bgInactive: 'bg-green-100 text-green-700 border-green-200' },
+    { id: 'I', label: 'Izin', bgActive: 'bg-blue-500 text-white', bgInactive: 'bg-blue-100 text-blue-700 border-blue-200' },
+    { id: 'S', label: 'Sakit', bgActive: 'bg-yellow-500 text-white', bgInactive: 'bg-yellow-100 text-yellow-700 border-yellow-200' },
+    { id: 'A', label: 'Alpa', bgActive: 'bg-red-500 text-white', bgInactive: 'bg-red-100 text-red-700 border-red-200' },
+  ];
+
+  // --- RENDERERS ---
+  const renderSiswaTab = () => (
+    <div className="space-y-4 animate-in fade-in duration-300">
+      <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+        <h3 className="font-semibold text-gray-800 mb-3 flex items-center gap-2">
+          <UserCheck size={18} className="text-blue-500" /> Tambah Siswa Baru
+        </h3>
+        <form onSubmit={handleAddStudent} className="space-y-3">
+          <div className="flex gap-2">
+            <input
+              type="number"
+              placeholder="NIS"
+              className="w-1/3 p-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+              value={newStudentNis}
+              onChange={(e) => setNewStudentNis(e.target.value)}
+            />
+            <select
+              className="w-2/3 p-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white"
+              value={newStudentGender}
+              onChange={(e) => setNewStudentGender(e.target.value)}
+            >
+              <option value="L">Laki-Laki (L)</option>
+              <option value="P">Perempuan (P)</option>
+            </select>
+          </div>
+          <input
+            type="text"
+            placeholder="Nama Lengkap Siswa"
+            className="w-full p-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+            value={newStudentName}
+            onChange={(e) => setNewStudentName(e.target.value)}
+          />
+          <button 
+            type="submit" 
+            className="w-full bg-blue-600 text-white p-3 rounded-lg font-medium flex items-center justify-center gap-2 hover:bg-blue-700 active:scale-95 transition-all text-sm"
+          >
+            <Plus size={18} /> Tambah Siswa
+          </button>
+        </form>
+      </div>
+
+      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="p-4 bg-gray-50 border-b border-gray-100 flex justify-between items-center">
+          <div>
+            <h3 className="font-semibold text-gray-800">Daftar Siswa ({filteredStudents.length})</h3>
+            <p className="text-xs text-gray-500">
+              L: {students.filter(s => s.gender === 'L').length} | P: {students.filter(s => s.gender === 'P').length}
+            </p>
+          </div>
+          <button 
+            onClick={handleResetToDefault}
+            className="text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-2 py-1 rounded transition-colors"
+          >
+            Reset 24 Siswa
+          </button>
+        </div>
+
+        {/* Gender Filter Buttons */}
+        <div className="flex border-b border-gray-100 bg-gray-50/50 p-1 text-xs">
+          <button 
+            onClick={() => setGenderFilter('ALL')}
+            className={`flex-1 py-1.5 rounded-md font-medium transition-all ${genderFilter === 'ALL' ? 'bg-white shadow text-blue-600' : 'text-gray-500'}`}
+          >
+            Semua ({students.length})
+          </button>
+          <button 
+            onClick={() => setGenderFilter('L')}
+            className={`flex-1 py-1.5 rounded-md font-medium transition-all ${genderFilter === 'L' ? 'bg-white shadow text-blue-600' : 'text-gray-500'}`}
+          >
+            Laki-Laki ({students.filter(s => s.gender === 'L').length})
+          </button>
+          <button 
+            onClick={() => setGenderFilter('P')}
+            className={`flex-1 py-1.5 rounded-md font-medium transition-all ${genderFilter === 'P' ? 'bg-white shadow text-pink-600' : 'text-gray-500'}`}
+          >
+            Perempuan ({students.filter(s => s.gender === 'P').length})
+          </button>
+        </div>
+
+        <div className="divide-y divide-gray-100 max-h-[40vh] overflow-y-auto">
+          {filteredStudents.length === 0 ? (
+            <div className="p-8 text-center text-gray-400 flex flex-col items-center">
+              <Users size={48} className="mb-2 opacity-20" />
+              <p>Tidak ada data siswa.</p>
+            </div>
+          ) : (
+            filteredStudents.map(student => (
+              <div key={student.id} className="p-3 flex justify-between items-center hover:bg-gray-50 transition-colors">
+                <div className="flex items-center gap-3">
+                  <span className={`text-xs px-2 py-1 rounded font-bold ${student.gender === 'L' ? 'bg-blue-100 text-blue-700' : 'bg-pink-100 text-pink-700'}`}>
+                    {student.gender}
+                  </span>
+                  <div>
+                    <p className="font-medium text-gray-800 text-sm">{student.name}</p>
+                    <p className="text-xs text-gray-400">NIS: {student.nis}</p>
+                  </div>
+                </div>
+                <button 
+                  onClick={() => handleDeleteStudent(student.id)}
+                  className="p-1.5 text-red-500 hover:bg-red-50 rounded-full transition-colors"
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderAbsenTab = () => {
+    const todayRecords = attendance[selectedDate] || {};
+    const presentCount = Object.values(todayRecords).filter(status => status === 'H').length;
+
+    return (
+      <div className="space-y-4 animate-in fade-in duration-300">
+        <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 sticky top-0 z-10 space-y-3">
+          <div>
+            <label className="text-xs font-medium text-gray-500 mb-1 block">Pilih Tanggal Absensi</label>
+            <div className="flex items-center gap-2">
+              <div className="p-2.5 bg-blue-50 rounded-lg text-blue-600">
+                <Calendar size={18} />
+              </div>
+              <input
+                type="date"
+                className="flex-1 p-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-medium text-gray-700"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+              />
+            </div>
+          </div>
+          
+          {/* Progress & Quick Stats */}
+          <div className="flex items-center justify-between bg-blue-50 p-2.5 rounded-lg text-xs">
+            <span className="text-blue-800 font-medium">Hadir Hari Ini:</span>
+            <span className="font-bold text-blue-600 bg-white px-2 py-1 rounded shadow-sm">
+              {presentCount} / {students.length} Siswa
+            </span>
+          </div>
+
+          {/* Gender Filter Buttons */}
+          <div className="flex border-t border-gray-100 pt-2 text-xs gap-1">
+            <button 
+              onClick={() => setGenderFilter('ALL')}
+              className={`flex-1 py-1 rounded-md font-medium transition-all ${genderFilter === 'ALL' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'}`}
+            >
+              Semua ({students.length})
+            </button>
+            <button 
+              onClick={() => setGenderFilter('L')}
+              className={`flex-1 py-1 rounded-md font-medium transition-all ${genderFilter === 'L' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'}`}
+            >
+              Laki-Laki ({students.filter(s => s.gender === 'L').length})
+            </button>
+            <button 
+              onClick={() => setGenderFilter('P')}
+              className={`flex-1 py-1 rounded-md font-medium transition-all ${genderFilter === 'P' ? 'bg-pink-600 text-white' : 'bg-gray-100 text-gray-600'}`}
+            >
+              Perempuan ({students.filter(s => s.gender === 'P').length})
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-2.5 pb-20">
+          {filteredStudents.length === 0 ? (
+            <div className="bg-white p-8 rounded-xl shadow-sm border border-gray-100 text-center text-gray-400">
+              <AlertCircle size={48} className="mx-auto mb-2 opacity-20" />
+              <p>Tidak ada siswa ditemukan.</p>
+            </div>
+          ) : (
+            filteredStudents.map(student => {
+              const currentStatus = todayRecords[student.id];
+              return (
+                <div key={student.id} className="bg-white p-3.5 rounded-xl shadow-sm border border-gray-100">
+                  <div className="mb-2.5 flex justify-between items-center">
+                    <div className="flex items-center gap-2">
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${student.gender === 'L' ? 'bg-blue-100 text-blue-700' : 'bg-pink-100 text-pink-700'}`}>
+                        {student.gender}
+                      </span>
+                      <h4 className="font-semibold text-gray-800 text-sm">{student.name}</h4>
+                    </div>
+                    <span className="text-xs text-gray-400">NIS: {student.nis}</span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-2">
+                    {statusConfig.map(status => {
+                      const isActive = currentStatus === status.id;
+                      return (
+                        <button
+                          key={status.id}
+                          onClick={() => handleMarkAttendance(student.id, status.id)}
+                          className={`py-1.5 rounded-lg text-xs font-medium border transition-all active:scale-95 ${
+                            isActive ? status.bgActive + ' border-transparent shadow-md font-bold' : status.bgInactive
+                          }`}
+                        >
+                          {status.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const renderRekapTab = () => {
+    const summary = students.map(student => {
+      let h=0, i=0, s=0, a=0;
+      Object.values(attendance).forEach(dayRecord => {
+        if (dayRecord[student.id] === 'H') h++;
+        if (dayRecord[student.id] === 'I') i++;
+        if (dayRecord[student.id] === 'S') s++;
+        if (dayRecord[student.id] === 'A') a++;
+      });
+      return { ...student, stats: { h, i, s, a } };
+    });
+
+    const filteredSummary = summary.filter(student => {
+      if (genderFilter === 'L') return student.gender === 'L';
+      if (genderFilter === 'P') return student.gender === 'P';
+      return true;
+    });
+
+    const totalL = students.filter(s => s.gender === 'L').length;
+    const totalP = students.filter(s => s.gender === 'P').length;
+
+    return (
+      <div className="space-y-4 animate-in fade-in duration-300">
+        <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 space-y-3">
+          <div className="flex justify-between items-center">
+            <h3 className="font-semibold text-gray-800 flex items-center gap-2">
+              <BarChart3 size={18} className="text-blue-500" /> Rekap Kehadiran
+            </h3>
+            <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">Total: {students.length} Siswa</span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="bg-blue-50 p-2 rounded-lg border border-blue-100">
+              <p className="text-blue-600 font-medium">Siswa Laki-Laki</p>
+              <p className="text-lg font-bold text-blue-800">{totalL} Orang</p>
+            </div>
+            <div className="bg-pink-50 p-2 rounded-lg border border-pink-100">
+              <p className="text-pink-600 font-medium">Siswa Perempuan</p>
+              <p className="text-lg font-bold text-pink-800">{totalP} Orang</p>
+            </div>
+          </div>
+
+          {/* Filter */}
+          <div className="flex border-t border-gray-100 pt-2 text-xs gap-1">
+            <button 
+              onClick={() => setGenderFilter('ALL')}
+              className={`flex-1 py-1 rounded-md font-medium transition-all ${genderFilter === 'ALL' ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-600'}`}
+            >
+              Semua
+            </button>
+            <button 
+              onClick={() => setGenderFilter('L')}
+              className={`flex-1 py-1 rounded-md font-medium transition-all ${genderFilter === 'L' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'}`}
+            >
+              Laki-Laki
+            </button>
+            <button 
+              onClick={() => setGenderFilter('P')}
+              className={`flex-1 py-1 rounded-md font-medium transition-all ${genderFilter === 'P' ? 'bg-pink-600 text-white' : 'bg-gray-100 text-gray-600'}`}
+            >
+              Perempuan
+            </button>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mb-20">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-gray-50 border-b border-gray-100 text-gray-600">
+                <tr>
+                  <th className="p-2.5 font-semibold">Nama Siswa</th>
+                  <th className="p-2.5 font-semibold text-center text-green-600">H</th>
+                  <th className="p-2.5 font-semibold text-center text-blue-600">I</th>
+                  <th className="p-2.5 font-semibold text-center text-yellow-600">S</th>
+                  <th className="p-2.5 font-semibold text-center text-red-600">A</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {filteredSummary.length === 0 ? (
+                  <tr>
+                    <td colSpan="5" className="p-6 text-center text-gray-400">Tidak ada data siswa.</td>
+                  </tr>
+                ) : (
+                  filteredSummary.map(student => (
+                    <tr key={student.id} className="hover:bg-gray-50 transition-colors">
+                      <td className="p-2.5">
+                        <div className="flex items-center gap-1.5">
+                          <span className={`text-[9px] px-1 rounded font-bold ${student.gender === 'L' ? 'bg-blue-100 text-blue-700' : 'bg-pink-100 text-pink-700'}`}>
+                            {student.gender}
+                          </span>
+                          <div>
+                            <p className="font-medium text-gray-800 truncate max-w-[110px]">{student.name}</p>
+                            <p className="text-[10px] text-gray-400">{student.nis}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="p-2.5 text-center font-bold text-green-600">{student.stats.h}</td>
+                      <td className="p-2.5 text-center font-bold text-blue-600">{student.stats.i}</td>
+                      <td className="p-2.5 text-center font-bold text-yellow-600">{student.stats.s}</td>
+                      <td className="p-2.5 text-center font-bold text-red-600">{student.stats.a}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // --- MAIN LAYOUT ---
+  return (
+    <div className="min-h-screen bg-gray-100 font-sans text-gray-900 flex justify-center">
+      {/* Mobile App Container */}
+      <div className="w-full max-w-md bg-gray-50 h-screen flex flex-col shadow-2xl relative overflow-hidden">
+        
+        {/* App Header */}
+        <header className="bg-blue-600 text-white p-4 pt-5 shadow-md z-20">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-xl font-bold tracking-wide">AbsenKelasKu</h1>
+              <p className="text-blue-200 text-xs opacity-90">Sistem Presensi Praktis</p>
+            </div>
+            <div className="h-9 w-9 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm">
+              <CheckSquare size={18} className="text-white" />
+            </div>
+          </div>
+        </header>
+
+        {/* Main Content Area */}
+        <main className="flex-1 overflow-y-auto p-3.5 bg-[#f8fafc]">
+          {activeTab === 'siswa' && renderSiswaTab()}
+          {activeTab === 'absen' && renderAbsenTab()}
+          {activeTab === 'rekap' && renderRekapTab()}
+        </main>
+
+        {/* Bottom Navigation */}
+        <nav className="bg-white border-t border-gray-200 flex justify-around pb-safe z-20 shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.1)]">
+          <button
+            onClick={() => setActiveTab('absen')}
+            className={`flex-1 py-2.5 flex flex-col items-center gap-1 transition-colors ${
+              activeTab === 'absen' ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600'
+            }`}
+          >
+            <CheckSquare size={22} className={activeTab === 'absen' ? 'fill-blue-100' : ''} />
+            <span className="text-[10px] font-medium">Absensi</span>
+          </button>
+          
+          <button
+            onClick={() => setActiveTab('siswa')}
+            className={`flex-1 py-2.5 flex flex-col items-center gap-1 transition-colors ${
+              activeTab === 'siswa' ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600'
+            }`}
+          >
+            <Users size={22} className={activeTab === 'siswa' ? 'fill-blue-100' : ''} />
+            <span className="text-[10px] font-medium">Data Siswa</span>
+          </button>
+          
+          <button
+            onClick={() => setActiveTab('rekap')}
+            className={`flex-1 py-2.5 flex flex-col items-center gap-1 transition-colors ${
+              activeTab === 'rekap' ? 'text-blue-600' : 'text-gray-400 hover:text-gray-600'
+            }`}
+          >
+            <BarChart3 size={22} className={activeTab === 'rekap' ? 'fill-blue-100' : ''} />
+            <span className="text-[10px] font-medium">Rekap</span>
+          </button>
+        </nav>
+      </div>
+      
+      {/* Safe area padding style for modern mobile browsers */}
+      <style dangerouslySetInnerHTML={{__html: `
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+      `}} />
+    </div>
+  );
+}
+
